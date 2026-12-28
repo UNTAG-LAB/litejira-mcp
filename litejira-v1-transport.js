@@ -138,7 +138,7 @@ const ORDER_VALUES = Object.freeze(['asc', 'desc']);
 // GH-313：唯一天然跨專案的篩選維度（後端 read-queries.ts 的 `MINE_DIMS`，R-A15 三）。
 const MINE_VALUES = Object.freeze(['assignee', 'creator', 'watcher', 'decision']);
 // LiteJira GH-386：清單的回應投影（後端 `ticket-list-view.ts` 的 `TICKET_LIST_VIEWS`）。
-// compact 只回對帳用的十四欄；一頁 100 筆的完整回應約 8.6 萬字，超過 AI 工具單次回傳上限。
+// compact 只回對帳用的十四欄；一頁 100 筆的完整回應約 11 萬字，超過 AI 工具單次回傳上限。
 const LIST_VIEW_VALUES = Object.freeze(['full', 'compact']);
 
 // LiteJira GH-385：留言內文的格式。伺服器把留言一律當 HTML 解析再消毒（R-T18），
@@ -1470,6 +1470,14 @@ function attachmentContentUrls(baseUrl, attachmentId) {
   };
 }
 
+// 工單在網頁版的網址，與網頁版 `ticketUrl` 逐字同格式：純數字編號前面有 `#`（編碼成 %23），
+// 帶前綴的舊單（例 BUG-1205）原樣。站台掛在子路徑時的處理同 attachmentContentUrls。
+function ticketWebUrl(baseUrl, key) {
+  const base = normalizeBaseUrl(baseUrl);
+  const mount = base.slice(0, base.length - API_BASE_PATH.length);
+  return mount + '/#/t/' + encodeURIComponent(/^\d+$/.test(key) ? '#' + key : key);
+}
+
 // 檔名 → query 的 name 值。擋掉路徑分隔符與控制字元：
 // 檔名會被後端當顯示名與下載檔名用，放行 "../" 或 CR/LF 等於把上游的問題往下游送。
 function assertUploadFilename_(name) {
@@ -1964,6 +1972,7 @@ module.exports = {
   UPLOAD_UNKNOWN_OUTCOME,
   apiOrigin,
   attachmentContentUrls,
+  ticketWebUrl,
   buildUploadRequest,
   uploadAttachment,
   API_ERROR_STATUS,

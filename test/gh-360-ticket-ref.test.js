@@ -182,7 +182,8 @@ test('GH-360：真有一張 key 為 REQ-2229 的舊單（現在是 BUG）時，�
   const resFetch = okFetch(ticket);
   const response = await rpc('resources/read', { uri: 'litejira://ticket/REQ-2229' }, cfg(), resFetch);
   assert.strictEqual(response.error, undefined);
-  assert.deepStrictEqual(JSON.parse(response.result.contents[0].text), ticket);
+  assert.deepStrictEqual(JSON.parse(response.result.contents[0].text),
+    Object.assign({}, ticket, { webUrl: BASE + '/#/t/REQ-2229' }));
   assert.strictEqual(resFetch.calls.length, 1);
   assert.strictEqual(resFetch.calls[0].url, V1 + '/tickets/REQ-2229');
 });
@@ -287,7 +288,9 @@ test('GH-360：批次 failed[] 的 not_found 補上同一段指引，其餘欄�
   assert.strictEqual(fetchImpl.calls.length, 1, '批次就是一發，失敗那幾張不得被改送單筆');
 
   const data = result.structuredContent;
-  assert.deepStrictEqual(data.succeeded, succeeded, 'succeeded[] 不得被重包或加料');
+  assert.deepStrictEqual(data.succeeded,
+    [Object.assign({}, succeeded[0], { webUrl: BASE + '/#/t/%232229' })],
+    'succeeded[] 除了 webUrl 不得被重包或加料');
   assert.deepStrictEqual(JSON.parse(result.content[0].text), data, 'text 與 structuredContent 必須同一份');
 
   const missing = data.failed[0];
@@ -312,7 +315,10 @@ test('GH-360：批次沒有 not_found 時回應原樣轉出（不為了加欄位
     tickets: ['2229', '777'], action: '開始開發', idempotencyKey: 'gh360-batch-key-0002'
   }, cfg({ enableWrites: true }), fetchImpl);
   assert.strictEqual(fetchImpl.calls.length, 1);
-  assert.deepStrictEqual(result.structuredContent, payload);
+  assert.deepStrictEqual(result.structuredContent, {
+    succeeded: [Object.assign({}, payload.succeeded[0], { webUrl: BASE + '/#/t/%232229' })],
+    failed: payload.failed
+  });
 });
 
 // ── 複合工具：replyFeedback 的步驟錯誤也共用同一段指引，部分成功語意不變 ──

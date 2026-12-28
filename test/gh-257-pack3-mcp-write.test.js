@@ -133,7 +133,8 @@ test('createTicket 送 POST /api/v1/tickets，平攤 body，project 取 LTJ_PROJ
   // 冪等鍵只走 header，不得混進 body 或 query
   assert.ok(call.init.body.indexOf(KEY) === -1);
   assert.ok(call.url.indexOf(KEY) === -1);
-  assert.deepStrictEqual(result.structuredContent, { id: UUID, key: 'BUG-482' });
+  assert.deepStrictEqual(result.structuredContent,
+    { id: UUID, key: 'BUG-482', webUrl: BASE + '/#/t/BUG-482' });
 });
 
 test('createTicket：既沒帶 project 也沒有 LTJ_PROJECT → 明確報錯且不送出', async function () {

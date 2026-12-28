@@ -169,7 +169,8 @@ test('updateField 一般欄位走 PATCH /tickets/{ref}，body 是平攤的單一
   assert.strictEqual(call.init.headers['Idempotency-Key'], KEY);
   assert.deepStrictEqual(JSON.parse(call.init.body), { dueDate: '2026-09-30', expectedUpdatedAt: ISO });
   assert.ok(call.init.body.indexOf(KEY) === -1, '冪等鍵不得進 body');
-  assert.deepStrictEqual(result.structuredContent, { id: UUID, key: 'BUG-481' });
+  assert.deepStrictEqual(result.structuredContent,
+    { id: UUID, key: 'BUG-481', webUrl: BASE + '/#/t/BUG-481' });
 });
 
 test('updateField 一般欄位：tags 收陣列、null 清空（含 priority）、文字欄位收空字串', async function () {
@@ -744,8 +745,11 @@ test('batchTransition 送 POST /tickets/batch/transitions，一發處理整批',
   assert.deepStrictEqual(JSON.parse(fetchImpl.calls[0].init.body), {
     tickets: ['BUG-481', 'BUG-482'], action: '開始開發', reason: '接手', fields: { fixMethod: '改設定' }
   });
-  // 結果原樣轉出：succeeded / failed 不得被改名成舊的 success
-  assert.deepStrictEqual(result.structuredContent, data);
+  // 除了 succeeded 每筆多 webUrl，其餘原樣轉出：succeeded / failed 不得被改名成舊的 success
+  assert.deepStrictEqual(result.structuredContent, {
+    succeeded: [Object.assign({}, data.succeeded[0], { webUrl: BASE + '/#/t/BUG-481' })],
+    failed: data.failed
+  });
   assert.strictEqual(result.structuredContent.success, undefined);
   assert.strictEqual(result.isError, undefined, '部分失敗仍是 HTTP 200 的正常回應');
 });

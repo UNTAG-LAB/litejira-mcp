@@ -222,8 +222,9 @@ LTJ_API_TOKEN=<你的權杖> node scripts/smoke-stdio-readonly.cjs
 | 「搜尋 login 相關的工單」 | 搜尋篩選 | ✅（在 `LTJ_PROJECT` 這個專案裡；跨專案只支援「我的」） |
 | 「找標題有『閃退』、但狀態不是已關閉、而且逾期的單」 | 「不是」＋「包含」＋逾期複合篩選 | ✅（見下「搜尋能篩到多細」） |
 | 「列出我手上／我建的／我關注的單」 | 跨專案的「我的」查詢 | ✅（此時不能再加其他篩選條件） |
-| 「收工對帳：我手上 100 張單的狀態和 MR」 | 搜尋加 `view=compact` | ✅（每筆只回 14 個對帳欄位，含 `mrLinks`；一頁 100 筆約為完整模式的 45%） |
+| 「收工對帳：我手上 100 張單的狀態和 MR」 | 搜尋加 `view=compact` | ✅（每筆只回 14 個對帳欄位，含 `mrLinks`，另附 `webUrl`；一頁 100 筆約為完整模式的 45%） |
 | 「查 BUG-530 完整內容」 | 讀工單詳情 | ✅ |
+| 「給我 BUG-530 的網址」 | 讀工單，回 `webUrl` | ✅（查詢、建立、修改工單的回應都有；母單、關聯單要另外查那張） |
 | 「BUG-530 的留言和歷程給我看」 | 讀留言 / 時間軸 | ✅ |
 | 「BUG-530 現在能做哪些動作」 | 查可用流轉動作 | ✅ |
 | 「這季的進度統計」 | 讀 dashboard / 版本 / 成員 | ✅ |
@@ -352,7 +353,7 @@ LTJ_API_TOKEN=<你的權杖> node scripts/smoke-stdio-readonly.cjs
 > 伺服器與本工具都會直接拒絕，不會靜默忽略。排序與分頁不受此限。
 
 **回應太大時用精簡模式**：加 `view=compact`，每筆只回 `id`、`key`、`type`、`title`、`status`、`stateGroup`、
-`isFinal`、`priority`、`assignee`、`targetVersion`、`parent`、`dueDate`、`updatedAt`、`mrLinks` 十四欄。
+`isFinal`、`priority`、`assignee`、`targetVersion`、`parent`、`dueDate`、`updatedAt`、`mrLinks` 十四欄，另附 `webUrl`。
 它只決定回哪些欄，不影響篩選、排序與分頁，跨專案（只帶 `mine`）時也能帶。不帶就是完整欄位，舊呼叫照舊。
 每筆都有 `mrLinks`：這張單登記過的 MR／PR 網址（新式連結＋舊 MR 欄位，已去重）；登記不代表已合併。
 

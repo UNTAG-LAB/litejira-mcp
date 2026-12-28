@@ -2161,14 +2161,14 @@ async function handleJsonRpcRequest(request, config, fetchImpl) {
             '- replyFeedback 非原子：先流轉再留言，各一把衍生鍵；如實回報部分成功。',
             // GH-317：只留會改變操作決策的兩件（URL 可不可以貼給人、上傳不能重試），
             // 欄位與認證細節在兩個工具的 schema 裡——預算不因新功能而放寬，其餘行同步壓縮。
-            '- 附件 getAttachments 的 links.web 可貼給人、links.api 需 Bearer；' +
+            '- 附件 getAttachments：links.web 可貼給人、links.api 需 Bearer；' +
               '上傳無冪等鍵，先對帳不重送。',
             '- expectedUpdatedAt 回填原樣 ISO，別轉毫秒（假衝突）。',
             // GH-360：key 只能以伺服器回傳的字面為準（新單純數字）；類型推不出 key。
             '- 工單參照用 UUID 或回應的 key 原字串，別用類型拼前綴；成員只收 UUID，讀 litejira://members。',
-            '- 工單網址用回應的 webUrl 原字串，不自己組；沒有就先查該單。',
+            '- 工單網址用回應的 webUrl 原字串，直接寫出不自己組；沒有就先查該單。',
             '- 受控值讀 litejira://meta，另有 versions、workflow/{type}。',
-            '- 專案層級資源取 LTJ_PROJECT 或 URI 的 ?project=KEY；無則報錯。',
+            '- 專案層級資源取 LTJ_PROJECT 或 URI ?project=KEY；無則報錯。',
             '- searchTickets 的 project 必填（同上）；' +
               '跨專案僅 mine=assignee|creator|watcher|decision，不可帶一般篩選。',
             // GH-265 的 instructions 預算仍然成立（本行是換掉舊的「type/status 等可傳陣列多值」那一句，

@@ -122,9 +122,9 @@ test('回應沒有 key 時不附，不拿呼叫端的參照代替', async functi
   assert.deepStrictEqual(result.structuredContent, { id: UUID });
 });
 
-test('啟動說明講明用 webUrl、不自己組，且維持 1000 字上限', async function () {
+test('啟動說明講明用 webUrl、直接寫出、不自己組，且維持 1000 字上限', async function () {
   const res = await handleJsonRpcRequest({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, cfg(), null);
   const text = res.result.instructions;
-  assert.ok(text.includes('工單網址用回應的 webUrl 原字串，不自己組；沒有就先查該單。'));
+  assert.ok(text.includes('工單網址用回應的 webUrl 原字串，直接寫出不自己組；沒有就先查該單。'));
   assert.ok(text.length <= 1000, String(text.length));
 });

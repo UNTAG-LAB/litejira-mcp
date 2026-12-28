@@ -273,8 +273,13 @@ test('{ data } 信封只拆一層，新 shape（UUID id / 公開 key / member �
   const fetchImpl = okFetch(data);
   const result = await callTool('litejira.searchTickets', {}, cfg(), fetchImpl);
 
-  assert.deepStrictEqual(result.structuredContent, data);
-  assert.deepStrictEqual(JSON.parse(result.content[0].text), data);
+  // 除了每筆多 webUrl，其餘與後端完全相同
+  const expected = {
+    items: [Object.assign({}, TICKET_ITEM, { webUrl: BASE + '/#/t/' + TICKET_ITEM.key })],
+    nextCursor: 'Y3Vyc29y'
+  };
+  assert.deepStrictEqual(result.structuredContent, expected);
+  assert.deepStrictEqual(JSON.parse(result.content[0].text), expected);
   // 逐項確認沒有被「壓扁」成舊 shape
   const item = result.structuredContent.items[0];
   assert.strictEqual(item.id, UUID);

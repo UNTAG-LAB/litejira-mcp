@@ -14,6 +14,7 @@ const {
   callV1,
   uploadAttachment,
   attachmentContentUrls,
+  ticketWebUrl,
   normalizeBaseUrl,
   ATTACHMENT_DOWNLOAD_CONTRACT,
   ATTACHMENT_TEXT_CONTRACT,
@@ -293,7 +294,7 @@ const SEARCH_FILTER_PARAMS = (function () {
 const TOOL_DEFS = [
   // 既有保留（7 個）
   tool('litejira.searchTickets',
-    'Search and filter tickets via API v1 (GET /tickets). PROJECT IS MANDATORY: pass project=<KEY>, or rely on the LTJ_PROJECT startup setting; with neither the server returns invalid_argument and this tool rejects the call locally. There is NO "omit project to search everything" mode. The ONLY cross-project query is mine=assignee|creator|watcher ("my tickets"), and when you go cross-project the server accepts NO other filter (no q, no type/status/priority/…, no member ids) — add project if you need to filter. Returns { items, nextCursor } — each item carries a UUID "id" plus a human-readable public "key"; member fields are { id, name } objects (null when unset). Pass nextCursor back as "cursor" to page. Member/parent filters take UUIDs only (assigneeId / ownerId / creatorId / parentId) — read litejira://members for ids; display names are NOT accepted. EVERY filter dimension accepts a string or an array of strings (positive conditions match any listed value; Not and NotContains exclude the entire listed set; different parameters are AND-ed) and EVERY dimension has a negated twin: append "Not" (statusNot, assigneeIdNot, typeNot, …) — a negated filter also matches tickets where that field is empty. The two text dimensions (title / description) additionally take Contains / NotContains for substring matching on that single column (q searches across columns instead). Also available: overdue=true|false (has a due date, past due, not final) and id=<uuid>[] to name up to ' + TICKET_ID_FILTER_MAX + ' specific tickets. All of these are general filters, so none of them may be combined with a bare cross-project mine query. Each item also carries mrLinks: the merge/pull request URLs registered on that ticket (new-style MR links plus the legacy MR field, deduplicated; a registered link does NOT mean merged). RESPONSE SIZE: a full page of 100 items is large (~86k characters) — pass view=compact to get only id, key, type, title, status, stateGroup, isFinal, priority, assignee, targetVersion, parent, dueDate, updatedAt and mrLinks per item; view is a projection, not a filter, so it is allowed on a bare cross-project mine query and does not change paging. Omit view (or view=full) for the complete item. Use litejira://ticket/{id} for one complete ticket.',
+    'Search and filter tickets via API v1 (GET /tickets). PROJECT IS MANDATORY: pass project=<KEY>, or rely on the LTJ_PROJECT startup setting; with neither the server returns invalid_argument and this tool rejects the call locally. There is NO "omit project to search everything" mode. The ONLY cross-project query is mine=assignee|creator|watcher ("my tickets"), and when you go cross-project the server accepts NO other filter (no q, no type/status/priority/…, no member ids) — add project if you need to filter. Returns { items, nextCursor } — each item carries a UUID "id" plus a human-readable public "key"; member fields are { id, name } objects (null when unset). Pass nextCursor back as "cursor" to page. Member/parent filters take UUIDs only (assigneeId / ownerId / creatorId / parentId) — read litejira://members for ids; display names are NOT accepted. EVERY filter dimension accepts a string or an array of strings (positive conditions match any listed value; Not and NotContains exclude the entire listed set; different parameters are AND-ed) and EVERY dimension has a negated twin: append "Not" (statusNot, assigneeIdNot, typeNot, …) — a negated filter also matches tickets where that field is empty. The two text dimensions (title / description) additionally take Contains / NotContains for substring matching on that single column (q searches across columns instead). Also available: overdue=true|false (has a due date, past due, not final) and id=<uuid>[] to name up to ' + TICKET_ID_FILTER_MAX + ' specific tickets. All of these are general filters, so none of them may be combined with a bare cross-project mine query. Each item also carries webUrl (the ticket page link — hand this exact string to people, never build your own) and mrLinks: the merge/pull request URLs registered on that ticket (new-style MR links plus the legacy MR field, deduplicated; a registered link does NOT mean merged). RESPONSE SIZE: a full page of 100 items is large (~110k characters) — pass view=compact to get only id, key, type, title, status, stateGroup, isFinal, priority, assignee, targetVersion, parent, dueDate, updatedAt and mrLinks (plus webUrl) per item; view is a projection, not a filter, so it is allowed on a bare cross-project mine query and does not change paging. Omit view (or view=full) for the complete item. Use litejira://ticket/{id} for one complete ticket.',
     'searchTickets', false, Object.assign({
       project: { type: 'string', description: '專案 key（必填）。省略時採用啟動環境的 LTJ_PROJECT；' +
         '連正式站（litejira.untaglab.com）時就算憑證檔沒有 LTJ_PROJECT 這一行也有內建預設主專案 MAIN，' +
@@ -331,7 +332,7 @@ const TOOL_DEFS = [
       order: P_ORDER,
       view: {
         type: 'string',
-        description: '回應投影：compact＝每筆只回對帳用的十四欄（含 mrLinks），一頁 100 筆時建議使用，' +
+        description: '回應投影：compact＝每筆只回對帳用的十四欄（含 mrLinks），另附 webUrl，一頁 100 筆時建議使用，' +
           '避免回應過大被轉存成檔案；full 或不帶＝完整欄位。只影響回哪些欄，不影響篩選與分頁，' +
           '跨專案（只帶 mine）時也可帶。',
         enum: LIST_VIEW_VALUES.slice()
@@ -1106,7 +1107,7 @@ const RESOURCE_DEFS = [
   },
   {
     uriTemplate: 'litejira://ticket/{id}', name: '工單詳情',
-    description: '單張工單資料。{id} 可用 UUID 主鍵，或伺服器回傳的 key 字面值（新單純數字如 2229，' +
+    description: '單張工單資料，webUrl 是工單網址。{id} 可用 UUID 主鍵，或伺服器回傳的 key 字面值（新單純數字如 2229，' +
       '舊單可能帶前綴如 BUG-1205，且前綴未必等於它現在的類型）；不要用類型代碼自行拼成 REQ-2229 ——' +
       'key 不能據類型推得，必須以伺服器回傳的字面為準。新版 MR／PR 與通用連結另讀 litejira://ticket/{id}/links 或 listTicketLinks；mrUrl 僅是舊欄位，並非完整連結清單。' +
       '工單之間的關聯（被擋住／擋住等）另讀 litejira://ticket/{id}/relations 或 listTicketRelations。',
@@ -1311,7 +1312,8 @@ async function callTool(name, args, config, fetchImpl) {
   // GH-360：批次是 HTTP 200 的部分成功，逐張的錯誤落在 failed[]，走不到 apiErrorResult_ 的指引路徑。
   // 這裡只替 failed[] 裡 not_found 的那幾筆補一個 hint（參照就用該筆自己的 ticket），
   // succeeded[] 與其餘欄位一律原樣，錯誤的 code / message / details 一字不改。
-  const data = withBatchNotFoundHints_(outcome.value);
+  // 工單另附 webUrl（只新增這一欄，見 withTicketWebUrls_）。
+  const data = withTicketWebUrls_(plan.action, withBatchNotFoundHints_(outcome.value), cfg);
   // LJ-116 批次 4 (H5): 雙寫 — text fallback 給老主機、structuredContent 給新主機
   const content = [{ type: 'text', text: JSON.stringify(data) }];
   // GH-339 審查建議：附件原文是外部資料。「資料不是指令」原本只寫在工具說明，
@@ -1360,6 +1362,40 @@ function withBatchNotFoundHints_(data) {
   });
   if (!touched) return data;
   return Object.assign({}, data, { failed: failed });
+}
+
+// 哪些操作的回應要附工單網址，以及工單在回應的哪個位置。
+// 用操作名稱列舉、不用「看到 key 就加」：母單、關聯單、批次失敗項目都帶編號，但不附網址。
+const TICKET_WEB_URL_SHAPES = {
+  getTicket: 'ticket',
+  createTicket: 'ticket',
+  updateTicketField: 'ticket',
+  setTicketVersions: 'ticket',
+  forceSetStatus: 'ticket',
+  transitionTicket: 'ticket',
+  reassignTicket: 'ticket',
+  convertTicketType: 'ticket',
+  linkTickets: 'ticket',
+  searchTickets: 'items',
+  batchTransition: 'succeeded',
+  batchReassign: 'succeeded',
+  batchSetField: 'succeeded',
+  batchSetVersions: 'succeeded'
+};
+
+// 回傳新物件，不就地改寫傳輸層的資料。沒有 key 就不附，不拿呼叫端送來的參照代替（可能是 UUID）。
+function withTicketWebUrls_(action, data, cfg) {
+  const shape = hasKey_(TICKET_WEB_URL_SHAPES, action) ? TICKET_WEB_URL_SHAPES[action] : null;
+  if (!shape || !data || typeof data !== 'object') return data;
+  const attach = function (ticket) {
+    if (!ticket || typeof ticket !== 'object' || typeof ticket.key !== 'string' || ticket.key === '') return ticket;
+    return Object.assign({}, ticket, { webUrl: ticketWebUrl(cfg.apiUrl, ticket.key) });
+  };
+  if (shape === 'ticket') return attach(data);
+  if (!Array.isArray(data[shape])) return data;
+  const out = Object.assign({}, data);
+  out[shape] = data[shape].map(attach);
+  return out;
 }
 
 // MCP 參數 → v1 params。MCP 端刻意沿用契約參數名，這裡只處理四件事：
@@ -2114,33 +2150,34 @@ async function handleJsonRpcRequest(request, config, fetchImpl) {
           // 換上單欄更新的分流、批次的部分成功，以及 replyFeedback 非原子這三件會影響操作決策的事。
           instructions: [
             'LiteJira MCP v1：',
-            '- 寫入必帶 idempotencyKey（24 小時內同輸入去重）：結果不明先讀狀態，同 key 原輸入重送。',
+            '- 寫入必帶 idempotencyKey（24 小時去重）：結果不明先讀狀態，同 key 原輸入重送。',
             '- 建單填齊 expectedResult／validationMethod／日期／tags 等正式欄位，別塞進 description。',
             // GH-313：reason 必填是三選一命中即算（direction=back／label=main不受影響／
             // requiresReason=true），第三項為 false 不代表可省略前兩項。
             '- 改狀態走 transitionTicket：先 getTransitions 取 data.actions[].label' +
               '（退回／main不受影響／requiresReason=true 任一必填 reason）。',
             '- updateField 單欄：status 要 force=true（限管理者），assigneeId 要 reason，版本／父工單收 UUID。',
-            '- batch 收 tickets（1-100），200 也可能部分失敗，務必回報 failed。',
-            '- replyFeedback 非原子：先流轉再留言，各一把衍生鍵；失敗如實回報部分成功。',
+            '- batch 收 tickets（1-100），200 也可能部分失敗，須報 failed。',
+            '- replyFeedback 非原子：先流轉再留言，各一把衍生鍵；如實回報部分成功。',
             // GH-317：只留會改變操作決策的兩件（URL 可不可以貼給人、上傳不能重試），
             // 欄位與認證細節在兩個工具的 schema 裡——預算不因新功能而放寬，其餘行同步壓縮。
-            '- 附件：getAttachments 的 links.web 可貼給人、links.api 需 Bearer；' +
+            '- 附件 getAttachments 的 links.web 可貼給人、links.api 需 Bearer；' +
               '上傳無冪等鍵，先對帳不重送。',
-            '- expectedUpdatedAt 回填原樣 ISO，別轉毫秒（會撞假衝突）。',
+            '- expectedUpdatedAt 回填原樣 ISO，別轉毫秒（假衝突）。',
             // GH-360：key 只能以伺服器回傳的字面為準（新單純數字）；類型推不出 key。
-            '- 工單參照用 UUID 或回應中的 key 原字串，別用類型拼前綴；成員只收 UUID，讀 litejira://members。',
+            '- 工單參照用 UUID 或回應的 key 原字串，別用類型拼前綴；成員只收 UUID，讀 litejira://members。',
+            '- 工單網址用回應的 webUrl 原字串，不自己組；沒有就先查該單。',
             '- 受控值讀 litejira://meta，另有 versions、workflow/{type}。',
-            '- 專案層級資源取 LTJ_PROJECT 或 URI 的 ?project=KEY；無則報錯，不猜。',
-            '- searchTickets 的 project 必填（同上），無「不帶＝全部」；' +
-              '跨專案僅 mine=assignee|creator|watcher|decision，此時不可帶一般篩選。',
+            '- 專案層級資源取 LTJ_PROJECT 或 URI 的 ?project=KEY；無則報錯。',
+            '- searchTickets 的 project 必填（同上）；' +
+              '跨專案僅 mine=assignee|creator|watcher|decision，不可帶一般篩選。',
             // GH-265 的 instructions 預算仍然成立（本行是換掉舊的「type/status 等可傳陣列多值」那一句，
             // 不是另開一行）：新增的能力只講「有哪些運算子」，細節在工具 schema 裡。
             '- 清單用 limit+cursor 分頁（上限 100）；各維度可多值＋XNot，' +
-              'title/description 另有 XContains/XNotContains，還有 overdue、id（≤' + TICKET_ID_FILTER_MAX + '）。',
-            '- activity 用 kind=user|system 過濾，不帶＝全部。',
+              'title/description 加 XContains/XNotContains，及 overdue、id（≤' + TICKET_ID_FILTER_MAX + '）。',
+            '- activity 用 kind=user|system 過濾。',
             // GH-392：要人決定的事開成題目、不寫進留言散文；接手先讀摘要，不必從頭讀留言
-            '- 待決問題用 openDecisions，不寫進留言；接手先讀 getSummary。'
+            '- 待決問題用 openDecisions，不寫留言；接手先讀 getSummary。'
           ].join('\n')
         }
       };
@@ -2485,8 +2522,8 @@ async function readResource_(uri, config, fetchImpl) {
       uri: uri,
       mimeType: 'application/json',
       // GH-255：緊湊輸出（同 callTool，見該處註解）
-      // v1 的 data 原樣輸出，不補預設值（|| {} 會把「合法的空陣列/空值」偽裝成物件）。
-      text: JSON.stringify(outcome.value)
+      // 單張工單另附 webUrl；其餘 v1 的 data 原樣輸出，不補預設值（|| {} 會把「合法的空陣列/空值」偽裝成物件）。
+      text: JSON.stringify(withTicketWebUrls_(def.action, outcome.value, cfg))
     }]
   };
 }

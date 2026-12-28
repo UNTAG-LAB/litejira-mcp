@@ -2,6 +2,18 @@
 
 只記使用者與呼叫端需要知道的變更；發布流程見 [docs/releasing.md](docs/releasing.md)。
 
+## 3.9.0（未發布）
+
+不需要更新 LiteJira 後端。
+
+### 新增（LiteJira GH-606）
+
+- 工單回應多一個 `webUrl`（工單網址），格式與網頁版複製的連結一致：純數字編號是 `<站台>/#/t/%232333`，帶前綴的舊單是 `<站台>/#/t/BUG-1205`。站台跟著 `LTJ_API_URL`。
+- 附網址的回應：`litejira://ticket/{id}`、`litejira.searchTickets` 的每一筆（含 `view=compact`）、建單、單張修改（改欄位、流轉、轉派、轉類型、設定母單），以及批次修改的成功清單。
+- 不附網址的回應：工單裡的母單與關聯單、批次失敗清單、`litejira.replyFeedback`。需要時另外查那張工單。
+- 啟動說明加一條：工單網址用 `webUrl` 原字串，不自己組。為維持 1,000 字上限，精簡了其他幾條的用字。
+- 升號理由：只新增一個回應欄位，沒有移除或改名。
+
 ## 3.8.0（未發布）
 
 需要 LiteJira 加上「規劃完成日」的後端（LiteJira GH-568 Phase B）。舊伺服器不認得 `planningDoneDate`：建單或修改時帶了它會被 422 拒絕，`searchTickets` 用 `sort=planningDoneDate` 也會被拒；不帶它的呼叫不受影響。
